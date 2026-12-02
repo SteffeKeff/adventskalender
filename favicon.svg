@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- stam -->
+  <rect x="27" y="52" width="10" height="10" rx="1.5" fill="#7a4a24"/>
+  <!-- granens tre våningar -->
+  <path d="M32 14 L50 36 H14 Z" fill="#1f8a3b"/>
+  <path d="M32 24 L54 46 H10 Z" fill="#1a7a33"/>
+  <path d="M32 32 L58 55 H6 Z" fill="#166b2c"/>
+  <!-- kulor -->
+  <circle cx="24" cy="33" r="3" fill="#e53935"/>
+  <circle cx="39" cy="40" r="3" fill="#fdd835"/>
+  <circle cx="20" cy="49" r="3" fill="#42a5f5"/>
+  <circle cx="44" cy="51" r="3" fill="#e53935"/>
+  <circle cx="31" cy="46" r="2.5" fill="#ffffff"/>
+  <!-- stjärna -->
+  <path d="M32 2 L34.9 9.1 L42.5 9.6 L36.6 14.4 L38.5 21.8 L32 17.7 L25.5 21.8 L27.4 14.4 L21.5 9.6 L29.1 9.1 Z" fill="#ffc400" stroke="#b8860b" stroke-width="0.8" stroke-linejoin="round"/>
+</svg>

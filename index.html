@@ -1,0 +1,1795 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Adventskalender 3D</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet" />
+  <style>
+    :root { --red: #b3141c; --cream: #fff4dc; --gold: #e8b840; --ink: #2a1408; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #120c08; color: var(--cream);
+      font-family: Georgia, "Times New Roman", serif; }
+    canvas { display: block; }
+
+    #title {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%); text-align: center; pointer-events: none;
+      text-shadow: 0 2px 8px rgba(0,0,0,.6);
+    }
+    #title h1 { margin: 0; font-family: "Mountains of Christmas", Georgia, serif; font-size: clamp(28px, 5vw, 46px); color: var(--cream); }
+    #title div { font-size: 15px; opacity: .85; }
+
+    #hint {
+      position: fixed; left: 16px; bottom: 16px; font-size: 14px; background: rgba(20, 10, 5, .65);
+      padding: 8px 12px; border-radius: 8px;
+    }
+
+    /* Växlare jul / katt */
+    #switch {
+      position: fixed; top: 16px; right: 16px; display: flex; align-items: center; gap: 8px; cursor: pointer;
+      background: rgba(20, 10, 5, .65); padding: 8px 12px; border-radius: 999px; font-size: 22px; user-select: none;
+    }
+    #switch input { position: absolute; opacity: 0; pointer-events: none; }
+    #switch .track { width: 52px; height: 28px; border-radius: 14px; background: #2e6b42; position: relative; transition: background .25s; }
+    #switch .knob {
+      position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--cream);
+      transition: transform .25s; box-shadow: 0 1px 3px rgba(0,0,0,.4);
+    }
+    #switch input:checked + .track { background: #d9822b; }
+    #switch input:checked + .track .knob { transform: translateX(24px); }
+    #switch input:focus-visible + .track { outline: 2px solid var(--cream); outline-offset: 2px; }
+    @media (max-width: 600px) { #title { top: 64px; } }
+
+    /* Små pratbubblor för katter och leksaker ("Mjau!") */
+    .speech { position: fixed; left: 0; top: 0; pointer-events: none; }
+    .speech .inner {
+      background: #fff; color: var(--red); border-radius: 18px; padding: 6px 16px 8px; white-space: nowrap;
+      font-family: "Mountains of Christmas", Georgia, serif; font-weight: 700; font-size: 26px; line-height: 1.1;
+      box-shadow: 0 4px 14px rgba(0,0,0,.35); position: relative; margin-bottom: 14px;
+      animation: pop .3s cubic-bezier(.3,1.6,.5,1); transform-origin: 50% 100%;
+    }
+    .speech .inner::after {
+      content: ""; position: absolute; left: 50%; bottom: -12px; margin-left: -8px;
+      border: 8px solid transparent; border-top: 12px solid #fff; border-bottom: 0;
+    }
+
+    /* Tomtens pratbubbla */
+    #bubble {
+      position: fixed; left: 0; top: 0; pointer-events: none; opacity: 0;
+      transform-origin: 85% 100%; transition: opacity .2s;
+    }
+    #bubble .inner {
+      background: #fff; color: var(--ink); border-radius: 22px; padding: 14px 20px; max-width: 260px;
+      box-shadow: 0 6px 18px rgba(0,0,0,.4); position: relative; animation: none;
+    }
+    #bubble.show { opacity: 1; }
+    #bubble.show .inner { animation: pop .35s cubic-bezier(.3,1.6,.5,1); }
+    #bubble .inner::after {
+      content: ""; position: absolute; right: 14%; bottom: -16px; border: 10px solid transparent;
+      border-top: 16px solid #fff; border-bottom: 0;
+    }
+    #bubble b { display: block; font-family: "Mountains of Christmas", Georgia, serif; font-size: 34px; color: var(--red); line-height: 1; }
+    #bubble span { font-size: 15px; }
+    @keyframes pop { from { transform: scale(.2); } to { transform: scale(1); } }
+
+    /* Lucka-modal med GIF */
+    #modal {
+      position: fixed; inset: 0; display: none; place-items: center; background: rgba(10, 5, 2, .55);
+      backdrop-filter: blur(3px); padding: 16px;
+    }
+    #modal.open { display: grid; }
+    #modal .card {
+      background: var(--cream); color: var(--ink); border: 6px solid var(--red); border-radius: 16px;
+      padding: 18px 20px 20px; width: min(440px, 100%); text-align: center; animation: pop .35s cubic-bezier(.3,1.5,.5,1);
+      box-shadow: 0 12px 40px rgba(0,0,0,.5);
+    }
+    #m-title { font-family: "Mountains of Christmas", Georgia, serif; font-size: 34px; color: var(--red); margin: 0; }
+    #m-emoji { font-size: 64px; line-height: 1.2; }
+    #m-gif-wrap { min-height: 160px; display: grid; place-items: center; margin: 8px 0 14px; }
+    #m-gif { max-width: 100%; max-height: 45vh; border-radius: 10px; display: block; }
+    .m-buttons { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    .m-buttons button {
+      background: var(--red); color: #fff; border: 2px solid var(--red); border-radius: 999px; padding: 10px 24px;
+      font: inherit; font-size: 16px; cursor: pointer;
+    }
+    .m-buttons button.secondary { background: transparent; color: var(--red); }
+
+    /* Återställ-knapp uppe till vänster */
+    #reset {
+      position: fixed; top: 16px; left: 16px; width: 48px; height: 48px; border-radius: 50%; border: none; cursor: pointer;
+      background: rgba(20, 10, 5, .65); color: var(--cream); display: grid; place-items: center;
+    }
+    #reset:hover { background: rgba(60, 25, 10, .8); }
+    #reset:focus-visible { outline: 2px solid var(--cream); outline-offset: 2px; }
+    #reset.spin svg { animation: spin .6s ease-in-out; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="title">
+    <h1>🎄 Adventskalender <span id="year"></span> 🎄</h1>
+    <div id="today"></div>
+  </div>
+  <div id="hint">WASD / pilar: gå (Shift = spring) · Dra: titta runt · Klicka på luckor, paket och katter</div>
+
+  <button id="reset" title="Stäng alla luckor" aria-label="Stäng alla luckor">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4.5h-4.5"/>
+    </svg>
+  </button>
+
+  <label id="switch" title="Växla mellan jul och katter">
+    <span>🎄</span>
+    <input type="checkbox" id="theme-toggle" aria-label="Kattläge" />
+    <span class="track"><span class="knob"></span></span>
+    <span>🐱</span>
+  </label>
+
+  <div id="bubble"><div class="inner"><b>Aja baja!</b><span id="b-text"></span></div></div>
+
+  <div id="modal">
+    <div class="card">
+      <h2 id="m-title"></h2>
+      <div id="m-emoji"></div>
+      <div id="m-gif-wrap"><img id="m-gif" alt="" /></div>
+      <div class="m-buttons">
+        <button id="m-close">Stäng</button>
+        <button id="m-shut" class="secondary" title="Stänger luckan så att du kan öppna den igen">Stäng luckan igen</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // ================= Innehåll bakom luckorna =================
+    const GIF = (id) => `https://media.giphy.com/media/${id}/giphy.gif`;
+    // Handplockade: roliga + juliga, gärna med snö och is
+    const JUL = {
+      1: { emoji: '🐧', gif: GIF('14lbfQ5p31PD6o') },
+      2: { emoji: '⛄', gif: GIF('DLP5ngxXked0fXYFKX') },
+      3: { emoji: '🐶', gif: GIF('6yCh44ACYF6uO3PO6v') },
+      4: { emoji: '🦌', gif: GIF('Yrc3e4IRwjK7p5i4zO') },
+      5: { emoji: '🎅', gif: GIF('S6O2GuDzHJCoVD7NFm') },
+      6: { emoji: '🐻‍❄️', gif: GIF('1BGbVojXYGZJKGxHxz') },
+      7: { emoji: '🧤', gif: GIF('2KKr7F8dQSqv2C78AV') },
+      8: { emoji: '🍪', gif: GIF('3hc8CicRMGRdSk9bWc') },
+      9: { emoji: '💡', gif: GIF('7p4BJbJKskaNcrKdMK') },
+      10: { emoji: '❄️', gif: GIF('4UmOZrXQDUV5wcOfVo') },
+      11: { emoji: '🐕', gif: GIF('jAdbJAVuDzB8u4SPw6') },
+      12: { emoji: '🛷', gif: GIF('fEsZvqO4x9SvwBNeFR') },
+      13: { emoji: '🛟', gif: GIF('86NU2kQmqdp38QAhHw') },
+      14: { emoji: '🦭', gif: GIF('Y4pAvdXMMFxb7bITM4') },
+      15: { emoji: '🧝', gif: GIF('tKB23iHvhzjO2NvliK') },
+      16: { emoji: '🌨️', gif: GIF('UaX3awdmymULTQDl5v') },
+      17: { emoji: '⛸️', gif: GIF('3ohjV9iyQY05kweji8') },
+      18: { emoji: '🍭', gif: GIF('Iqwi4Ga5tmjZzfYYm0') },
+      19: { emoji: '🎁', gif: GIF('ZWJwhueAamU4hRa9qU') },
+      20: { emoji: '🐩', gif: GIF('baJCCg1k0KEGu2XcVA') },
+      21: { emoji: '💃', gif: GIF('UFXe6abxhjmcUYyafn') },
+      22: { emoji: '🌙', gif: GIF('MQt2nzwQU64ubpuRiY') },
+      23: { emoji: '🥶', gif: GIF('rZ9DkuAn8JpZG7sJ5p') },
+      24: { emoji: '🎄', gif: GIF('b9nroHYJqzcJRxQGu2') },
+    };
+    // Handplockade: bara riktiga katter, gulliga och juliga (stilen från lucka 2)
+    const KATT = {
+      1: { emoji: '🐱', gif: GIF('K17ScRHlZ8o6MRnk4d') },
+      2: { emoji: '🐈', gif: GIF('l3vRkRkSJvlLC8U0w') },
+      3: { emoji: '🐈‍⬛', gif: GIF('10k8HMhtzzk73W') },
+      4: { emoji: '😺', gif: GIF('1SqPz60YoXTXvkWDA5') },
+      5: { emoji: '😸', gif: GIF('ED610zcgHspcMoG3hi') },
+      6: { emoji: '😹', gif: GIF('KzKHlzSlfHZV44EdTy') },
+      7: { emoji: '😻', gif: GIF('ECtuHAGUrcITK') },
+      8: { emoji: '😼', gif: GIF('bhGhCTPqz9r0HVsHOX') },
+      9: { emoji: '😽', gif: GIF('RihiNYXpeUEJL5Yxzp') },
+      10: { emoji: '🙀', gif: GIF('l29c52uHWfHIWPo2ap') },
+      11: { emoji: '😿', gif: GIF('Rr91I3Ap0b0foe2p1b') },
+      12: { emoji: '😾', gif: GIF('lpcyhqgDEPl7ZG5Oiy') },
+      13: { emoji: '🐯', gif: GIF('c8ZfMWKJvsAEWjOrmq') },
+      14: { emoji: '🦁', gif: GIF('QMEfJlftAUrmkJzTwM') },
+      15: { emoji: '🐆', gif: GIF('XaClJjg2KxnpBqKKlM') },
+      16: { emoji: '🐅', gif: GIF('io2Eq56h52uf5k1OjP') },
+      17: { emoji: '🐾', gif: GIF('RzfSxHCKnTCP4DpO2H') },
+      18: { emoji: '🐱🎄', gif: GIF('84TE7X3kvsR0pUo40v') },
+      19: { emoji: '🐈‍⬛🎅', gif: GIF('066KPRzUsFnbksZAGo') },
+      20: { emoji: '😺🎁', gif: GIF('Riz7QWNlkrQ834INa5') },
+      21: { emoji: '🐱❄️', gif: GIF('IvqDdhsKnYqI2TLZKl') },
+      22: { emoji: '😻🍪', gif: GIF('D1tJc5oSa2Y7o89RJE') },
+      23: { emoji: '😸🔔', gif: GIF('Yvx5ejoI6JqzC') },
+      24: { emoji: '🐱⭐', gif: GIF('T9arHpweJkLWb9kuDG') },
+    };
+    const THEMES = { jul: JUL, katt: KATT };
+    let theme = 'jul';
+    try { if (localStorage.getItem('adventskalender-tema') === 'katt') theme = 'katt'; } catch {}
+    const day = (n) => THEMES[theme][n];
+    // Luckornas placering i rutnätet (6 x 4), blandade som i en riktig kalender
+    const LAYOUT = [
+      [7, 15, 1, 22, 10, 18],
+      [3, 12, 24, 5, 20, 9],
+      [14, 2, 17, 8, 23, 11],
+      [19, 6, 13, 21, 4, 16],
+    ];
+
+    // ================= Datum =================
+    // ?dag=24 i adressen simulerar ett datum i december (för test).
+    const now = new Date();
+    const YEAR = now.getFullYear();
+    const dagParam = parseInt(new URLSearchParams(location.search).get('dag'), 10);
+    const today = Number.isFinite(dagParam) ? new Date(YEAR, 11, dagParam) : new Date(YEAR, now.getMonth(), now.getDate());
+    const canOpen = (n) => today.getMonth() === 11 && n <= today.getDate();
+    function daysUntil(n) {
+      return Math.round((new Date(YEAR, 11, n) - today) / 864e5);
+    }
+    document.getElementById('year').textContent = YEAR;
+    document.getElementById('today').textContent =
+      'Idag: ' + today.toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' });
+
+    const STORE_KEY = `adventskalender-${YEAR}`;
+    const opened = new Set();
+    try { JSON.parse(localStorage.getItem(STORE_KEY) || '[]').forEach((n) => opened.add(n)); } catch {}
+    const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify([...opened])); } catch {} };
+
+    // ================= Renderer / scen =================
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.localClippingEnabled = true; // katterna i strumporna klipps vid strumpkanten
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    document.body.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#120c08');
+    scene.fog = new THREE.Fog('#120c08', 12, 22);
+
+    const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.05, 60);
+    camera.position.set(0, 1.75, 5.6);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 1.85, -1);
+    controls.enableDamping = true;
+    controls.enablePan = false;
+    controls.minDistance = 2.5;
+    controls.maxDistance = 8.5;
+    controls.minPolarAngle = 1.1;
+    controls.maxPolarAngle = 1.75;
+
+    scene.add(new THREE.HemisphereLight('#ffe2b8', '#2a1608', 0.55));
+    const calLight = new THREE.SpotLight('#fff1d6', 40, 12, 0.55, 0.6);
+    calLight.position.set(0, 4.6, 2.5);
+    calLight.target.position.set(0, 1.9, -1.5);
+    calLight.castShadow = true;
+    calLight.shadow.mapSize.set(2048, 2048);
+    calLight.shadow.bias = -0.0004;
+    scene.add(calLight, calLight.target);
+
+    // ================= Hjälpfunktioner =================
+    function canvasTex(w, h, draw, srgb = true) {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      draw(c.getContext('2d'), w, h);
+      const t = new THREE.CanvasTexture(c);
+      if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 8;
+      return t;
+    }
+    const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, ...o });
+    function add(parent, geo, mat, x = 0, y = 0, z = 0) {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z);
+      m.castShadow = m.receiveShadow = true;
+      parent.add(m);
+      return m;
+    }
+    const EMOJI_FONT = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+
+    // ================= Rum =================
+    const wallpaper = canvasTex(256, 256, (ctx, w, h) => {
+      ctx.fillStyle = '#1c3d2c'; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#204632'; ctx.fillRect(0, 0, w / 2, h);
+      ctx.fillStyle = '#c9a24a';
+      for (const [x, y] of [[64, 64], [192, 192]]) {
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 6 : 15;
+          ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+        }
+        ctx.fill();
+      }
+    });
+    wallpaper.wrapS = wallpaper.wrapT = THREE.RepeatWrapping;
+    wallpaper.repeat.set(10, 5);
+    const wallMat = new THREE.MeshStandardMaterial({ map: wallpaper, roughness: 0.95 });
+    const backWall = add(scene, new THREE.PlaneGeometry(14, 7), wallMat, 0, 3.5, -1.5);
+    for (const s of [-1, 1]) {
+      const w = add(scene, new THREE.PlaneGeometry(10, 7), wallMat, s * 5.5, 3.5, 3.5);
+      w.rotation.y = -s * Math.PI / 2;
+    }
+    // Vit bröstpanel nedtill
+    add(scene, new THREE.BoxGeometry(14, 0.9, 0.04), std('#efe6d6'), 0, 0.45, -1.48);
+
+    const planks = canvasTex(512, 512, (ctx) => {
+      for (let i = 0; i < 8; i++) {
+        ctx.fillStyle = `hsl(24, 38%, ${22 + Math.random() * 6}%)`;
+        ctx.fillRect(0, i * 64, 512, 64);
+        ctx.fillStyle = 'rgba(0,0,0,.35)';
+        ctx.fillRect(0, i * 64, 512, 2);
+        ctx.fillRect((i * 211) % 512, i * 64, 2, 64);
+      }
+    });
+    planks.wrapS = planks.wrapT = THREE.RepeatWrapping;
+    planks.repeat.set(4, 4);
+    const floor = add(scene, new THREE.PlaneGeometry(14, 14), new THREE.MeshStandardMaterial({ map: planks, roughness: 0.8 }));
+    floor.rotation.x = -Math.PI / 2;
+
+    const rugTex = canvasTex(512, 512, (ctx, w, h) => {
+      ctx.fillStyle = '#9e1b20'; ctx.beginPath(); ctx.arc(256, 256, 256, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#f4e9d4'; ctx.lineWidth = 10;
+      for (const r of [230, 200, 120]) { ctx.beginPath(); ctx.arc(256, 256, r, 0, 7); ctx.stroke(); }
+      ctx.lineWidth = 6;
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(256 + Math.cos(a) * 135, 256 + Math.sin(a) * 135);
+        ctx.lineTo(256 + Math.cos(a) * 185, 256 + Math.sin(a) * 185);
+        ctx.stroke();
+      }
+    });
+    const rug = add(scene, new THREE.CircleGeometry(1.8, 48), new THREE.MeshStandardMaterial({ map: rugTex, roughness: 1 }), 0, 0.005, 1.6);
+    rug.rotation.x = -Math.PI / 2;
+
+    // ================= Adventskalendern =================
+    const CAL_W = 4.0, CAL_H = 2.8, CAL_Y = 1.95, CAL_Z = -1.45;
+    const painting = paintCalendar(2048, Math.round((2048 * CAL_H) / CAL_W));
+    const paintingTex = new THREE.CanvasTexture(painting);
+    paintingTex.colorSpace = THREE.SRGBColorSpace;
+    paintingTex.anisotropy = 8;
+
+    const calendar = new THREE.Group();
+    calendar.position.set(0, CAL_Y, CAL_Z);
+    scene.add(calendar);
+    const boardMats = Array(6).fill(std('#5a2a12'));
+    boardMats[4] = new THREE.MeshStandardMaterial({ map: paintingTex, roughness: 0.85 });
+    add(calendar, new THREE.BoxGeometry(CAL_W, CAL_H, 0.06), boardMats);
+    const frameMat = std('#6b3a1e', { roughness: 0.5 });
+    const gold = std('#d9a93a', { metalness: 0.8, roughness: 0.3 });
+    const F = 0.1;
+    add(calendar, new THREE.BoxGeometry(CAL_W + 2 * F, F, 0.1), frameMat, 0, CAL_H / 2 + F / 2, 0.01);
+    add(calendar, new THREE.BoxGeometry(CAL_W + 2 * F, F, 0.1), frameMat, 0, -CAL_H / 2 - F / 2, 0.01);
+    add(calendar, new THREE.BoxGeometry(F, CAL_H, 0.1), frameMat, -CAL_W / 2 - F / 2, 0, 0.01);
+    add(calendar, new THREE.BoxGeometry(F, CAL_H, 0.1), frameMat, CAL_W / 2 + F / 2, 0, 0.01);
+    for (const y of [CAL_H / 2, -CAL_H / 2]) add(calendar, new THREE.BoxGeometry(CAL_W, 0.015, 0.02), gold, 0, y, 0.035);
+
+    const doors = []; // { n, pivot, mesh, cell, angle, target, shake }
+    const clickables = [];
+    {
+      const marginX = 0.18, top = 0.55, bottom = 0.15;
+      const cellW = (CAL_W - 2 * marginX) / 6, cellH = (CAL_H - top - bottom) / 4;
+      const dw = cellW - 0.1, dh = cellH - 0.09;
+      const front = 0.03; // tavlans framsida
+      LAYOUT.forEach((row, r) => row.forEach((n, c) => {
+        const x = -CAL_W / 2 + marginX + cellW * (c + 0.5);
+        const y = CAL_H / 2 - top - cellH * (r + 0.5);
+
+        // "Fack" bakom luckan med emojin
+        const cell = new THREE.Mesh(new THREE.PlaneGeometry(dw, dh),
+          new THREE.MeshStandardMaterial({ map: cellTexture(day(n).emoji, dw, dh), roughness: 0.9 }));
+        cell.position.set(x, y, front + 0.001);
+        cell.userData = { n, dw, dh };
+        calendar.add(cell);
+
+        // Luckan, med gångjärn i vänsterkanten
+        const pivot = new THREE.Group();
+        pivot.position.set(x - dw / 2, y, front + 0.006);
+        calendar.add(pivot);
+        const frontMat = new THREE.MeshStandardMaterial({ map: doorTexture(n, x, y, dw, dh), roughness: 0.8 });
+        const backMat = std('#e6d2ab');
+        const edge = std('#cbb58c');
+        const mesh = add(pivot, new THREE.BoxGeometry(dw, dh, 0.008), [edge, edge, edge, edge, frontMat, backMat], dw / 2, 0, 0);
+        mesh.userData.n = n;
+        mesh.userData.baseX = dw / 2;
+
+        const isOpen = opened.has(n);
+        const angle = isOpen ? -1.75 : 0;
+        pivot.rotation.y = angle;
+        const d = { n, pivot, mesh, cell, frontMat, angle, target: angle, shake: 0 };
+        doors.push(d);
+        clickables.push(mesh, cell);
+      }));
+    }
+    const doorByN = (n) => doors.find((d) => d.n === n);
+
+    function paintCalendar(W, H) {
+      const c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      const ctx = c.getContext('2d');
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, '#071330'); sky.addColorStop(0.7, '#21426f'); sky.addColorStop(1, '#3d6496');
+      ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+      // Norrsken
+      for (let i = 0; i < 3; i++) {
+        const g = ctx.createLinearGradient(0, 200, 0, 700);
+        g.addColorStop(0, 'rgba(80,255,170,0)'); g.addColorStop(0.5, 'rgba(80,255,170,.18)'); g.addColorStop(1, 'rgba(80,255,170,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(0, 450 + i * 60);
+        for (let x = 0; x <= W; x += 64) ctx.lineTo(x, 380 + i * 60 + Math.sin(x / 260 + i) * 90);
+        ctx.lineTo(W, 760); ctx.lineTo(0, 760); ctx.fill();
+      }
+      // Stjärnor
+      for (let i = 0; i < 350; i++) {
+        ctx.fillStyle = `rgba(255,255,240,${0.3 + Math.random() * 0.7})`;
+        ctx.beginPath(); ctx.arc(Math.random() * W, Math.random() * H * 0.7, Math.random() * 2.4, 0, 7); ctx.fill();
+      }
+      // Måne
+      const moon = ctx.createRadialGradient(1800, 300, 40, 1800, 300, 220);
+      moon.addColorStop(0, 'rgba(255,248,215,.5)'); moon.addColorStop(1, 'rgba(255,248,215,0)');
+      ctx.fillStyle = moon; ctx.fillRect(1500, 0, 548, 600);
+      ctx.fillStyle = '#fff6d8'; ctx.beginPath(); ctx.arc(1800, 300, 80, 0, 7); ctx.fill();
+      // Kullar
+      const hill = (y, amp, color, off) => {
+        ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(0, H);
+        for (let x = 0; x <= W; x += 32) ctx.lineTo(x, y + Math.sin(x / 300 + off) * amp + Math.sin(x / 120 + off) * amp * 0.25);
+        ctx.lineTo(W, H); ctx.fill();
+      };
+      hill(H * 0.72, 50, '#c9d8ec', 1);
+      // Granar
+      const tree = (x, y, s) => {
+        ctx.fillStyle = '#123a26';
+        for (let i = 0; i < 3; i++) {
+          ctx.beginPath();
+          ctx.moveTo(x, y - s * (1.6 - i * 0.45));
+          ctx.lineTo(x - s * (0.45 + i * 0.15), y - s * (0.7 - i * 0.35));
+          ctx.lineTo(x + s * (0.45 + i * 0.15), y - s * (0.7 - i * 0.35));
+          ctx.fill();
+        }
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.moveTo(x, y - s * 1.6); ctx.lineTo(x - s * 0.15, y - s * 1.3); ctx.lineTo(x + s * 0.15, y - s * 1.3); ctx.fill();
+      };
+      for (let i = 0; i < 26; i++) tree(Math.random() * W, H * 0.74 + Math.random() * 60, 60 + Math.random() * 50);
+      hill(H * 0.85, 35, '#f4f8ff', 3);
+      // Röda stugor
+      const house = (x, y, s) => {
+        ctx.fillStyle = '#a3262a'; ctx.fillRect(x, y - s, s * 1.4, s);
+        ctx.fillStyle = '#fff'; ctx.beginPath();
+        ctx.moveTo(x - s * 0.15, y - s); ctx.lineTo(x + s * 0.7, y - s * 1.6); ctx.lineTo(x + s * 1.55, y - s); ctx.fill();
+        ctx.fillStyle = '#ffd56b';
+        ctx.fillRect(x + s * 0.18, y - s * 0.7, s * 0.3, s * 0.3);
+        ctx.fillRect(x + s * 0.9, y - s * 0.7, s * 0.3, s * 0.3);
+        ctx.fillStyle = '#5a1416'; ctx.fillRect(x + s * 0.58, y - s * 0.55, s * 0.24, s * 0.55);
+      };
+      house(280, H * 0.9, 120); house(1500, H * 0.92, 140); house(900, H * 0.95, 90);
+      for (let i = 0; i < 260; i++) { // snöflingor
+        ctx.fillStyle = 'rgba(255,255,255,.85)';
+        ctx.beginPath(); ctx.arc(Math.random() * W, Math.random() * H, 1.5 + Math.random() * 3, 0, 7); ctx.fill();
+      }
+      // Titel
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = 'italic bold 150px Georgia, serif';
+      ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 20;
+      ctx.fillStyle = '#fbe9c4';
+      ctx.fillText('God Jul', W / 2, 140);
+      ctx.shadowBlur = 0;
+      return c;
+    }
+
+    function doorTexture(n, x, y, dw, dh) {
+      const PW = painting.width, PH = painting.height;
+      const sx = ((x - dw / 2 + CAL_W / 2) / CAL_W) * PW;
+      const sy = ((CAL_H / 2 - (y + dh / 2)) / CAL_H) * PH;
+      const sw = (dw / CAL_W) * PW, sh = (dh / CAL_H) * PH;
+      const W = 256, H = Math.round((256 * dh) / dw);
+      return canvasTex(W, H, (ctx) => {
+        ctx.drawImage(painting, sx, sy, sw, sh, 0, 0, W, H);
+        ctx.fillStyle = 'rgba(255,240,210,.08)'; ctx.fillRect(0, 0, W, H);
+        ctx.setLineDash([10, 7]); ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,240,210,.85)';
+        ctx.strokeRect(6, 6, W - 12, H - 12);
+        ctx.setLineDash([]);
+        ctx.font = 'bold 120px Georgia, serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.lineWidth = 10; ctx.strokeStyle = '#5a1010'; ctx.strokeText(n, W / 2, H / 2 + 6);
+        ctx.fillStyle = '#fff4d6'; ctx.fillText(n, W / 2, H / 2 + 6);
+      });
+    }
+
+    function cellTexture(emoji, dw, dh) {
+      const W = 256, H = Math.round((256 * dh) / dw);
+      return canvasTex(W, H, (ctx) => {
+        const g = ctx.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, W * 0.7);
+        g.addColorStop(0, '#ffe7a3'); g.addColorStop(1, '#b07a22');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        // inre skugga uppe och till vänster så det ser ut som ett fack
+        const s1 = ctx.createLinearGradient(0, 0, 0, 40);
+        s1.addColorStop(0, 'rgba(60,30,0,.55)'); s1.addColorStop(1, 'rgba(60,30,0,0)');
+        ctx.fillStyle = s1; ctx.fillRect(0, 0, W, 40);
+        const s2 = ctx.createLinearGradient(0, 0, 40, 0);
+        s2.addColorStop(0, 'rgba(60,30,0,.45)'); s2.addColorStop(1, 'rgba(60,30,0,0)');
+        ctx.fillStyle = s2; ctx.fillRect(0, 0, 40, H);
+        fitEmoji(ctx, emoji, Math.round(H * 0.62), W * 0.85);
+        ctx.fillText(emoji, W / 2, H / 2 + 8);
+      });
+    }
+
+    function emojiTexture(emoji) {
+      return canvasTex(256, 256, (ctx) => {
+        fitEmoji(ctx, emoji, 200, 240);
+        ctx.fillText(emoji, 128, 140);
+      });
+    }
+
+    // Krymp texten tills emojin/emojierna får plats på bredden
+    function fitEmoji(ctx, emoji, size, maxW) {
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = `${size}px ${EMOJI_FONT}`;
+      const w = ctx.measureText(emoji).width;
+      if (w > maxW) ctx.font = `${Math.floor((size * maxW) / w)}px ${EMOJI_FONT}`;
+    }
+
+    // ================= Girlang =================
+    const bulbMats = ['#ff3b3b', '#ffd23f', '#3bff7a', '#3bb8ff', '#ff7af0'].map((c, i) =>
+      new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 2, userData: { phase: i * 1.3 } }));
+    const garlandCurve = (() => {
+      const pts = [];
+      for (let i = 0; i <= 10; i++) pts.push(new THREE.Vector3(-5.4 + i * 1.08, i % 2 ? 3.75 : 4.15, -1.42));
+      return new THREE.CatmullRomCurve3(pts);
+    })();
+    {
+      const curve = garlandCurve;
+      add(scene, new THREE.TubeGeometry(curve, 200, 0.07, 8), std('#1e5a32', { roughness: 1 }));
+      for (let i = 0; i < 50; i++) {
+        const p = curve.getPointAt(i / 49);
+        add(scene, new THREE.SphereGeometry(0.035, 10, 8), bulbMats[i % bulbMats.length], p.x, p.y - 0.06, p.z + 0.06);
+      }
+    }
+
+    // ================= Julgran =================
+    const gifts = [], giftMeshes = [];
+    {
+      const tree = new THREE.Group();
+      tree.position.set(-3.4, 0, -0.5);
+      scene.add(tree);
+      add(tree, new THREE.CylinderGeometry(0.45, 0.5, 0.35, 24), std('#9e1b20'), 0, 0.175, 0);
+      add(tree, new THREE.CylinderGeometry(0.1, 0.12, 0.3, 12), std('#5a3a1e'), 0, 0.45, 0);
+      const green = std('#1d5c34', { roughness: 0.85, flatShading: true });
+      const tiers = [[0.6, 1.05, 1.0], [1.2, 0.85, 0.9], [1.75, 0.62, 0.8], [2.25, 0.4, 0.65]];
+      const ornamentMats = [std('#c81d25', { metalness: 0.6, roughness: 0.25 }), std('#e3b341', { metalness: 0.8, roughness: 0.25 }),
+        std('#dfe6ee', { metalness: 0.9, roughness: 0.2 }), std('#2a5bd7', { metalness: 0.6, roughness: 0.25 })];
+      for (const [y, r, h] of tiers) {
+        add(tree, new THREE.ConeGeometry(r, h, 10), green, 0, y, 0);
+        for (let i = 0; i < 14; i++) {
+          const f = 0.1 + Math.random() * 0.6, a = Math.random() * Math.PI * 2;
+          const rad = r * (1 - f) * 1.02, py = y - h / 2 + f * h;
+          if (i % 2) add(tree, new THREE.SphereGeometry(0.05, 12, 10), ornamentMats[i % 4], Math.cos(a) * rad, py, Math.sin(a) * rad);
+          else add(tree, new THREE.SphereGeometry(0.025, 8, 6), bulbMats[i % 5], Math.cos(a) * rad, py, Math.sin(a) * rad);
+        }
+      }
+      const shape = new THREE.Shape();
+      for (let i = 0; i < 10; i++) {
+        const a = Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 0.07 : 0.17;
+        i ? shape.lineTo(Math.cos(a) * r, Math.sin(a) * r) : shape.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      const star = add(tree, new THREE.ExtrudeGeometry(shape, { depth: 0.04, bevelEnabled: false }),
+        std('#ffd23f', { emissive: '#ffb800', emissiveIntensity: 1.5 }), 0, 2.72, -0.02);
+      star.castShadow = false;
+      const treeLight = new THREE.PointLight('#ffcf80', 6, 5);
+      treeLight.position.set(0, 1.6, 0.9);
+      tree.add(treeLight);
+      // Paket under granen (klickbara: locket hoppar av och något tittar upp)
+      const presents = [
+        // [färg, snöre, x, storlek, z, leksak, kattfärg]. Står utanför granens nedersta kon
+        // (radie 1.05 vid foten) så att granen inte syns inne i de öppna lådorna.
+        ['#c81d25', '#ffd23f', 0.8, 0.35, 1.2, 'duck', '#e08a3a'],
+        ['#2a5bd7', '#ffffff', -0.75, 0.45, 1.25, 'teddy', '#8a8f98'],
+        ['#2e8b57', '#c81d25', 0.05, 0.55, 1.5, 'robot', '#262626'],
+      ];
+      for (const [col, rib, x, s, z, toyType, catColor] of presents) {
+        const p = new THREE.Group();
+        p.position.set(x, s / 2, z);
+        p.rotation.y = x;
+        tree.add(p);
+        const ribMat = std(rib);
+        const bodyH = s * 0.9, bodyY = -s * 0.05;
+        // Ihålig låda utan ovansida (index 2 = +y), med mörk kartong på insidan
+        const hidden = new THREE.MeshBasicMaterial({ visible: false });
+        const outer = std(col);
+        add(p, new THREE.BoxGeometry(s, bodyH, s), [outer, outer, hidden, outer, outer, outer], 0, bodyY, 0);
+        const card = std('#5a4030', { side: THREE.BackSide, roughness: 1 });
+        const innerBox = add(p, new THREE.BoxGeometry(s * 0.96, bodyH * 0.99, s * 0.96), [card, card, hidden, card, card, card], 0, bodyY + bodyH * 0.005, 0);
+        innerBox.castShadow = false;
+        // Snören bara på utsidan (så de inte korsar öppningen)
+        for (const sgn of [-1, 1]) {
+          add(p, new THREE.BoxGeometry(0.05, bodyH * 1.01, 0.008), ribMat, 0, bodyY, sgn * (s / 2 + 0.004));
+          add(p, new THREE.BoxGeometry(0.008, bodyH * 1.01, 0.05), ribMat, sgn * (s / 2 + 0.004), bodyY, 0);
+        }
+        // Locket: lidYaw vrids (i 90°-steg) så att gångjärnet hamnar på baksidan sett från kameran
+        const lidYaw = new THREE.Group();
+        lidYaw.position.y = s * 0.4;
+        p.add(lidYaw);
+        const hinge = new THREE.Group();
+        hinge.position.z = -s * 0.53;
+        lidYaw.add(hinge);
+        const lid = new THREE.Group();
+        lid.position.z = s * 0.53;
+        hinge.add(lid);
+        add(lid, new THREE.BoxGeometry(s * 1.06, s * 0.14, s * 1.06), std(col), 0, s * 0.07, 0);
+        add(lid, new THREE.BoxGeometry(s * 1.07, s * 0.145, 0.05), ribMat, 0, s * 0.07, 0);
+        add(lid, new THREE.BoxGeometry(0.05, s * 0.145, s * 1.07), ribMat, 0, s * 0.07, 0);
+        for (const sgn of [-1, 1]) {
+          const bow = add(lid, new THREE.TorusGeometry(0.045, 0.014, 8, 16), ribMat, sgn * 0.04, s * 0.14 + 0.03, 0);
+          bow.rotation.y = Math.PI / 2;
+          bow.rotation.x = sgn * 0.5;
+        }
+        const gift = { group: p, lidYaw, hinge, s, toyType, catColor, active: false, t: 0 };
+        p.userData.gift = gift;
+        p.traverse((m) => m.isMesh && giftMeshes.push(m));
+        gifts.push(gift);
+      }
+    }
+
+    // ================= Öppen spis med adventsljusstake =================
+    const flames = [];
+    const chimneySegs = [];
+    const stockings = [];
+    const STOCKING_DROP = -0.12;
+    const STOCKING_RIM_Y = 1.31 + STOCKING_DROP; // överkanten på strumpans vita kant
+    let fireLight;
+    {
+      const fp = new THREE.Group();
+      fp.position.set(3.5, 0, -1.25);
+      scene.add(fp);
+      const bricks = canvasTex(256, 256, (ctx) => {
+        ctx.fillStyle = '#d8cfc0'; ctx.fillRect(0, 0, 256, 256);
+        for (let r = 0; r < 8; r++) for (let c = -1; c < 4; c++) {
+          ctx.fillStyle = `hsl(${8 + Math.random() * 8}, 45%, ${30 + Math.random() * 10}%)`;
+          ctx.fillRect(c * 64 + (r % 2) * 32 + 3, r * 32 + 3, 58, 26);
+        }
+      });
+      bricks.wrapS = bricks.wrapT = THREE.RepeatWrapping;
+      bricks.repeat.set(2.5, 1.7);
+      // Spisen har en riktig öppning (tomten kryper ut genom den)
+      const brickMat = new THREE.MeshStandardMaterial({ map: bricks, roughness: 0.95 });
+      add(fp, new THREE.BoxGeometry(0.4, 1.3, 0.5), brickMat, -0.75, 0.65, 0);
+      add(fp, new THREE.BoxGeometry(0.4, 1.3, 0.5), brickMat, 0.75, 0.65, 0);
+      add(fp, new THREE.BoxGeometry(1.1, 0.35, 0.5), brickMat, 0, 1.125, 0);
+      // Sotig insida: BackSide gör att bara innerväggarna syns
+      const inside = add(fp, new THREE.BoxGeometry(1.09, 0.94, 0.49),
+        new THREE.MeshStandardMaterial({ color: '#2a1810', roughness: 1, side: THREE.BackSide }), 0, 0.47, 0);
+      inside.castShadow = false;
+      add(fp, new THREE.BoxGeometry(2.1, 0.06, 0.8), std('#6f6a64'), 0, 0.03, 0.15);
+      add(fp, new THREE.BoxGeometry(2.1, 0.1, 0.62), std('#4a2810', { roughness: 0.5 }), 0, 1.35, 0.06);
+      // Skorsten upp mot taket, i segment som kan bukta ut där tomten är
+      const CH_SEGS = 16, CH_H = 5.6 / CH_SEGS;
+      for (let i = 0; i < CH_SEGS; i++) {
+        const tex = bricks.clone();
+        tex.repeat.set(1.4, 7 / CH_SEGS);
+        tex.offset.y = ((i * 7) / CH_SEGS) % 1;
+        tex.needsUpdate = true;
+        const seg = add(fp, new THREE.BoxGeometry(1.1, CH_H + 0.002, 0.25), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 }),
+          0, 1.4 + CH_H * (i + 0.5), -0.125);
+        seg.userData.worldY = 1.4 + CH_H * (i + 0.5);
+        chimneySegs.push(seg);
+      }
+      const logMat = std('#4b2e18');
+      for (const [x, rz] of [[-0.15, 0.3], [0.15, -0.3]]) {
+        const l = add(fp, new THREE.CylinderGeometry(0.06, 0.06, 0.6, 10), logMat, x, 0.12, -0.02);
+        l.rotation.z = Math.PI / 2 + rz * 0.3;
+        l.rotation.y = rz;
+      }
+      const flameColors = ['#ff5a1a', '#ff8c1a', '#ffc93c', '#ff6a1a', '#ffd76b'];
+      flameColors.forEach((c, i) => {
+        const f = add(fp, new THREE.ConeGeometry(0.09 - (i % 3) * 0.015, 0.4, 10), new THREE.MeshBasicMaterial({
+          color: c, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }),
+        -0.2 + i * 0.1, 0.34, 0.02);
+        f.castShadow = false;
+        f.userData.phase = i * 1.7;
+        f.userData.fire = true; // brasan (inte adventsljusen)
+        flames.push(f);
+      });
+      fireLight = new THREE.PointLight('#ff8a3a', 4, 6);
+      fireLight.position.set(0, 0.5, 0.8);
+      fp.add(fireLight);
+
+      // Strumpor (hänger lite under och framför spiselkransen så en katt får plats att titta upp)
+      for (const x of [-0.6, 0, 0.6]) {
+        const s = new THREE.Group();
+        s.position.set(x, STOCKING_DROP, 0.4);
+        fp.add(s);
+        stockings.push({ group: s, worldX: 3.5 + x, worldZ: -1.25 + 0.4 });
+        add(s, new THREE.BoxGeometry(0.16, 0.3, 0.06), std('#c81d25'), 0, 1.1, 0);
+        add(s, new THREE.BoxGeometry(0.26, 0.11, 0.06), std('#c81d25'), 0.05, 0.98, 0);
+        add(s, new THREE.BoxGeometry(0.19, 0.08, 0.08), std('#f4efe6'), 0, 1.27, 0);
+      }
+
+      // Adventsljusstake: tänd ett ljus per advent som har passerat
+      const lit = adventCandlesLit(today);
+      add(fp, new THREE.BoxGeometry(1.1, 0.06, 0.16), std('#2e5e3a'), 0, 1.43, 0.06);
+      for (let i = 0; i < 4; i++) {
+        const x = -0.42 + i * 0.28;
+        add(fp, new THREE.CylinderGeometry(0.035, 0.035, 0.26, 12), std('#f5f0e6'), x, 1.59, 0.06);
+        if (i < lit) {
+          const f = add(fp, new THREE.ConeGeometry(0.022, 0.07, 8),
+            new THREE.MeshBasicMaterial({ color: '#ffd36b', transparent: true, blending: THREE.AdditiveBlending }), x, 1.765, 0.06);
+          f.castShadow = false;
+          f.userData.phase = i * 2.1;
+          flames.push(f);
+        }
+      }
+      if (lit) {
+        const candleLight = new THREE.PointLight('#ffcf7a', 1.2 * lit, 3);
+        candleLight.position.set(0, 1.9, 0.4);
+        fp.add(candleLight);
+      }
+    }
+
+    function adventCandlesLit(date) {
+      const christmas = new Date(date.getFullYear(), 11, 25);
+      const fourth = new Date(christmas);
+      fourth.setDate(25 - (christmas.getDay() || 7)); // söndagen före juldagen
+      let count = 0;
+      for (let k = 0; k < 4; k++) {
+        const sunday = new Date(fourth);
+        sunday.setDate(fourth.getDate() - 21 + k * 7);
+        if (date >= sunday) count++;
+      }
+      return count;
+    }
+
+    // ================= Tomten =================
+    const santa = makeSanta();
+    santa.group.visible = false;
+    scene.add(santa.group);
+    const SANTA_SCALE = 1.15;
+    santa.group.scale.setScalar(SANTA_SCALE);
+    // Entré från sidan
+    const SIDE_START = new THREE.Vector3(6.5, 0, 1.4), SIDE_STAND = new THREE.Vector3(2.4, 0, 1.4);
+    // Entré genom skorstenen (spisen står på x 3.5, z -1.25)
+    const CHIMNEY_INSIDE = new THREE.Vector3(3.5, 0.06, -1.3);  // inne i eldstaden
+    const CHIMNEY_LAND = new THREE.Vector3(3.5, 0, -0.45);      // precis framför spisen
+    const CHIMNEY_STAND = new THREE.Vector3(2.8, 0, 0.7);
+    const CHIMNEY_TOP_Y = 6.3;
+    // 'chimney' = alltid skorstenen, 'side' = alltid från sidan, 'alternate' = varannan gång
+    const SANTA_ENTRANCE = 'chimney';
+    Object.assign(santa, {
+      state: 'hidden', mode: 'chimney', nextMode: 'chimney',
+      pos: new THREE.Vector3(), vy: 0, rotY: 0, targetRot: 0, raise: 0, walk: 0, squash: 0, crouch: 0,
+      timer: 0, sootTimer: 0, chimY: null, // chimY = var i skorstenen tomten är (osynlig, skorstenen buktar)
+    });
+
+    function makeSanta() {
+      const red = std('#c8102e', { roughness: 0.6 }), white = std('#f8f6f2', { roughness: 0.95 });
+      const skin = std('#f2c4a2'), black = std('#1a1a1a', { roughness: 0.4 }), mitten = std('#1f6b3a');
+      const g = new THREE.Group();
+      const body = new THREE.Group();
+      g.add(body);
+      const legs = [];
+      for (const s of [-1, 1]) {
+        const hip = new THREE.Group();
+        hip.position.set(s * 0.12, 0.42, 0);
+        g.add(hip);
+        add(hip, new THREE.CylinderGeometry(0.075, 0.08, 0.3, 12), red, 0, -0.15, 0);
+        add(hip, new THREE.BoxGeometry(0.15, 0.11, 0.24), black, 0, -0.36, 0.03);
+        legs.push(hip);
+      }
+      const belly = add(body, new THREE.SphereGeometry(0.33, 24, 18), red, 0, 0.74, 0);
+      belly.scale.set(1, 1.05, 0.95);
+      const fur = add(body, new THREE.TorusGeometry(0.27, 0.06, 10, 24), white, 0, 0.45, 0);
+      fur.rotation.x = Math.PI / 2;
+      add(body, new THREE.CylinderGeometry(0.345, 0.345, 0.07, 24), black, 0, 0.72, 0);
+      add(body, new THREE.BoxGeometry(0.11, 0.09, 0.03), std('#e0b030', { metalness: 0.8, roughness: 0.3 }), 0, 0.72, 0.345);
+
+      const head = new THREE.Group();
+      head.position.y = 1.2;
+      body.add(head);
+      add(head, new THREE.SphereGeometry(0.17, 20, 16), skin);
+      for (const s of [-1, 1]) add(head, new THREE.SphereGeometry(0.022, 8, 8), black, s * 0.06, 0.04, 0.15);
+      add(head, new THREE.SphereGeometry(0.035, 10, 8), std('#e58a84'), 0, 0, 0.17);
+      const beard = add(head, new THREE.SphereGeometry(0.17, 20, 16), white, 0, -0.15, 0.06);
+      beard.scale.set(1.05, 1.0, 0.75);
+      for (const s of [-1, 1]) {
+        const m = add(head, new THREE.SphereGeometry(0.05, 10, 8), white, s * 0.05, -0.04, 0.155);
+        m.scale.set(1.4, 0.65, 0.8);
+        m.rotation.z = s * 0.3;
+      }
+      const hat = new THREE.Group();
+      hat.position.y = 0.12;
+      hat.rotation.z = -0.35;
+      head.add(hat);
+      const brim = add(hat, new THREE.TorusGeometry(0.155, 0.045, 10, 24), white);
+      brim.rotation.x = Math.PI / 2;
+      add(hat, new THREE.ConeGeometry(0.16, 0.38, 20), red, 0, 0.19, 0);
+      add(hat, new THREE.SphereGeometry(0.06, 12, 10), white, 0, 0.39, 0);
+
+      function arm(side, withFinger) {
+        const sh = new THREE.Group();
+        sh.position.set(side * 0.32, 0.97, 0);
+        body.add(sh);
+        add(sh, new THREE.SphereGeometry(0.075, 12, 10), red);
+        add(sh, new THREE.CylinderGeometry(0.065, 0.07, 0.3, 12), red, 0, -0.15, 0);
+        const elbow = new THREE.Group();
+        elbow.position.y = -0.3;
+        sh.add(elbow);
+        add(elbow, new THREE.CylinderGeometry(0.06, 0.065, 0.24, 12), red, 0, -0.12, 0);
+        const cuff = add(elbow, new THREE.TorusGeometry(0.06, 0.025, 8, 16), white, 0, -0.24, 0);
+        cuff.rotation.x = Math.PI / 2;
+        add(elbow, new THREE.SphereGeometry(0.068, 12, 10), mitten, 0, -0.3, 0);
+        if (withFinger) add(elbow, new THREE.CylinderGeometry(0.02, 0.023, 0.13, 8), mitten, 0, -0.4, 0.01);
+        sh.rotation.z = side * 0.35;
+        return { sh, elbow, side };
+      }
+      return { group: g, body, head, legs, armR: arm(-1, true), armL: arm(1, false) };
+    }
+
+    const bubble = document.getElementById('bubble');
+    const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+
+    function scold(n) {
+      const d = daysUntil(n);
+      document.getElementById('b-text').textContent =
+        d === 1 ? `Lucka ${n} får du öppna i morgon!` :
+        d > 1 && d < 300 ? `Lucka ${n} får du inte öppna förrän om ${d} dagar!` :
+        `Lucka ${n} får du öppna den ${n} december!`;
+      const s = santa;
+      switch (s.state) {
+        case 'hidden':
+          s.mode = SANTA_ENTRANCE === 'alternate' ? s.nextMode : SANTA_ENTRANCE;
+          s.nextMode = s.mode === 'chimney' ? 'side' : 'chimney';
+          s.raise = 0; s.squash = 0; s.crouch = 0;
+          if (s.mode === 'chimney') {
+            // Osynlig i skorstenen: bara bulan i skorstenen visar var han är
+            s.chimY = CHIMNEY_TOP_Y; s.vy = 0; s.state = 'chimneyDown';
+            s.group.visible = false;
+          } else {
+            s.pos.copy(SIDE_START);
+            s.rotY = -Math.PI / 2; s.state = 'in';
+            s.group.visible = true;
+          }
+          break;
+        case 'turnOut': case 'out': case 'walkBack': case 'turnIn':
+          s.state = 'in';
+          break;
+        case 'enter': // var på väg in i spisen: kryp ut igen
+          s.state = 'land'; s.timer = 0;
+          break;
+        case 'chimneyUp': // vänd i skorstenen och kom ner igen
+          s.state = 'chimneyDown'; s.vy = 0;
+          break;
+        case 'scold':
+          s.timer = 0;
+          bubble.classList.remove('show'); void bubble.offsetWidth; bubble.classList.add('show');
+          break;
+      }
+    }
+
+    function santaWalkTo(target, speed, dt) {
+      const s = santa;
+      const dx = target.x - s.pos.x, dz = target.z - s.pos.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist < 0.01) return true;
+      s.targetRot = Math.atan2(dx, dz);
+      const step = Math.min(dist, speed * dt);
+      s.pos.x += (dx / dist) * step;
+      s.pos.z += (dz / dist) * step;
+      s.pos.y = Math.max(0, s.pos.y - dt);
+      return step === dist;
+    }
+
+    function hideSanta() {
+      santa.state = 'hidden';
+      santa.chimY = null;
+      santa.group.visible = false;
+      bubble.classList.remove('show');
+    }
+
+    const headPos = new THREE.Vector3(), sootPos = new THREE.Vector3();
+    function updateSanta(dt, t) {
+      const s = santa;
+      if (s.state === 'hidden') return;
+      let walking = false, targetRaise = 0;
+      const faceCamera = () => (s.targetRot = Math.atan2(camera.position.x - s.pos.x, camera.position.z - s.pos.z));
+      s.sootTimer -= dt;
+      const chimneySoot = () => {
+        if (s.sootTimer > 0) return;
+        s.sootTimer = 0.12;
+        sootPuff(sootPos.set(CHIMNEY_INSIDE.x, s.chimY + 0.9, -0.8), false);
+      };
+
+      switch (s.state) {
+        case 'chimneyDown': // åker ner inne i skorstenen
+          s.vy = Math.max(s.vy - 5 * dt, -3);
+          s.chimY += s.vy * dt;
+          chimneySoot();
+          if (s.chimY <= CHIMNEY_INSIDE.y) {
+            s.chimY = null;
+            s.pos.copy(CHIMNEY_INSIDE);
+            s.rotY = s.targetRot = 0;
+            s.crouch = 1;
+            s.group.visible = true;
+            s.state = 'emerge'; s.timer = 0;
+            sootPuff(sootPos.set(CHIMNEY_INSIDE.x, 0, -0.75), true, 0.3);
+          }
+          break;
+        case 'emerge': { // kryper ut ur eldstaden
+          s.timer += dt;
+          const k = Math.min(1, s.timer / 0.7);
+          s.crouch = 1;
+          s.pos.z = THREE.MathUtils.lerp(CHIMNEY_INSIDE.z, CHIMNEY_LAND.z, ease(k));
+          s.pos.y = CHIMNEY_INSIDE.y * (1 - k);
+          walking = true;
+          if (k >= 1) { s.state = 'land'; s.timer = 0; }
+          break;
+        }
+        case 'land': // reser sig med en studs
+          s.timer += dt;
+          s.crouch = Math.max(0, 1 - s.timer / 0.25);
+          s.squash = s.timer > 0.25 ? -Math.sin(Math.PI * Math.min(1, (s.timer - 0.25) / 0.3)) * 0.12 : 0;
+          if (s.timer > 0.6) { s.squash = 0; s.crouch = 0; s.state = 'in'; }
+          break;
+        case 'in':
+          walking = true;
+          if (santaWalkTo(s.mode === 'chimney' ? CHIMNEY_STAND : SIDE_STAND, s.mode === 'chimney' ? 1.3 : 1.7, dt)) s.state = 'turn';
+          break;
+        case 'turn':
+          faceCamera();
+          if (Math.abs(wrapAngle(s.targetRot - s.rotY)) < 0.06) { s.state = 'scold'; s.timer = 0; bubble.classList.add('show'); }
+          break;
+        case 'scold':
+          faceCamera();
+          targetRaise = 1;
+          s.timer += dt;
+          if (s.timer > 3) { s.state = 'turnOut'; bubble.classList.remove('show'); }
+          break;
+        case 'turnOut': {
+          const exit = s.mode === 'chimney' ? CHIMNEY_LAND : SIDE_START;
+          s.targetRot = Math.atan2(exit.x - s.pos.x, exit.z - s.pos.z);
+          if (s.raise < 0.1 && Math.abs(wrapAngle(s.targetRot - s.rotY)) < 0.1) s.state = s.mode === 'chimney' ? 'walkBack' : 'out';
+          break;
+        }
+        case 'out':
+          walking = true;
+          if (santaWalkTo(SIDE_START, 2, dt)) hideSanta();
+          break;
+        case 'walkBack':
+          walking = true;
+          if (santaWalkTo(CHIMNEY_LAND, 1.5, dt)) s.state = 'turnIn';
+          break;
+        case 'turnIn': // vänd mot spisen
+          s.targetRot = Math.PI;
+          if (Math.abs(wrapAngle(s.targetRot - s.rotY)) < 0.1) { s.state = 'enter'; s.timer = 0; }
+          break;
+        case 'enter': { // hukar sig och kryper in i eldstaden
+          s.timer += dt;
+          s.crouch = Math.min(1, s.timer / 0.25);
+          const k = Math.max(0, Math.min(1, (s.timer - 0.25) / 0.6));
+          if (k > 0) walking = true;
+          s.pos.z = THREE.MathUtils.lerp(CHIMNEY_LAND.z, CHIMNEY_INSIDE.z, ease(k));
+          s.pos.y = CHIMNEY_INSIDE.y * k;
+          if (k >= 1) {
+            s.group.visible = false;
+            s.chimY = CHIMNEY_INSIDE.y; s.vy = 0;
+            s.state = 'chimneyUp';
+            sootPuff(sootPos.set(CHIMNEY_INSIDE.x, 0, -0.75), true, 0.3);
+          }
+          break;
+        }
+        case 'chimneyUp': // åker upp genom skorstenen
+          s.vy = Math.min(s.vy + 5 * dt, 3.5);
+          s.chimY += s.vy * dt;
+          chimneySoot();
+          if (s.chimY > CHIMNEY_TOP_Y) hideSanta();
+          break;
+      }
+      if (s.state === 'hidden' || !s.group.visible) return;
+
+      s.rotY += wrapAngle(s.targetRot - s.rotY) * Math.min(1, dt * 7);
+      s.raise += (targetRaise - s.raise) * Math.min(1, dt * 8);
+      s.walk += ((walking ? 1 : 0) - s.walk) * Math.min(1, dt * 10);
+
+      s.group.position.copy(s.pos);
+      s.group.rotation.y = s.rotY;
+      // squash > 0 = tillplattad, < 0 = utsträckt; crouch = hukar för att få plats i eldstaden
+      const sq = s.squash, cr = s.crouch;
+      const sy = SANTA_SCALE * (1 - sq) * (1 - 0.6 * cr), sxz = SANTA_SCALE * (1 + sq * 0.6) * (1 + 0.12 * cr);
+      s.group.scale.set(sxz, sy, sxz);
+
+      const step = t * 9;
+      s.legs[0].rotation.x = Math.sin(step) * 0.55 * s.walk;
+      s.legs[1].rotation.x = -Math.sin(step) * 0.55 * s.walk;
+      s.body.position.y = Math.abs(Math.sin(step)) * 0.04 * s.walk;
+      s.armL.sh.rotation.x = Math.sin(step) * 0.5 * s.walk;
+
+      // Höger arm: upp med pekfingret och vifta "nej nej"
+      const r = s.raise, wag = Math.sin(t * 13) * 0.4;
+      s.armR.sh.rotation.x = -Math.sin(step) * 0.5 * s.walk * (1 - r) - 0.55 * r;
+      s.armR.sh.rotation.z = THREE.MathUtils.lerp(-0.35, -0.75, r);
+      s.armR.elbow.rotation.z = (-2.35 + wag) * r;
+      s.head.rotation.y = Math.sin(t * 7) * 0.22 * r;
+      s.head.rotation.z = Math.sin(t * 7 + 1) * 0.06 * r;
+
+      if (bubble.classList.contains('show')) {
+        s.head.getWorldPosition(headPos);
+        headPos.y += 0.35;
+        headPos.project(camera);
+        const x = (headPos.x * 0.5 + 0.5) * innerWidth, y = (-headPos.y * 0.5 + 0.5) * innerHeight;
+        bubble.style.transform = `translate(${x}px, ${y}px) translate(-85%, -100%)`;
+      }
+    }
+
+    // Skorstenen buktar ut där tomten är (som en orm som svalt något)
+    function updateChimney(t) {
+      const y = santa.chimY;
+      for (const seg of chimneySegs) {
+        const b = y === null ? 0 : Math.exp(-(((seg.userData.worldY - (y + 0.9)) / 0.55) ** 2));
+        const wobble = b * Math.sin(t * 24 + seg.userData.worldY * 3) * 0.04;
+        seg.scale.x = 1 + 0.55 * b + wobble;
+        seg.scale.z = 1 + 2.6 * b;
+        seg.position.z = -0.125 + 0.125 * (seg.scale.z - 1); // baksidan står kvar mot väggen
+      }
+    }
+
+    // Sotmoln när tomten åker i skorstenen
+    function sootPuff(pos, big, yOff = big ? 0.25 : 0) {
+      const origin = new THREE.Vector3(pos.x, pos.y + yOff, pos.z);
+      burst(origin, ['#2a2a2a', '#444', '#666', '#888'], big ? 90 : 6, () => {
+        const a = Math.random() * Math.PI * 2, sp = big ? 0.5 + Math.random() * 1.3 : 0.2 + Math.random() * 0.4;
+        return new THREE.Vector3(Math.cos(a) * sp, 0.1 + Math.random() * (big ? 0.8 : 0.3), Math.abs(Math.sin(a)) * sp);
+      }, { size: big ? 0.1 : 0.08, gravity: -0.4, life: big ? 1.4 : 0.9 });
+    }
+
+    // ================= Katter (syns i kattläget) =================
+    const cats = [];      // katter i rummet
+    const catMeshes = []; // för klick
+    const catProps = [];  // övriga saker som bara syns i kattläget
+    let catK = theme === 'katt' ? 1 : 0;
+    const catEye = std('#b9d84a', { emissive: '#7a9a10', emissiveIntensity: 0.7, roughness: 0.3 });
+    const catBlack = std('#111', { roughness: 0.3 });
+    const LEG_POS = [[-0.06, 0.13], [0.06, 0.13], [-0.06, -0.13], [0.06, -0.13]];
+
+    function makeCat(color, pose, register = true) {
+      const fur = std(color, { roughness: 0.95 });
+      const light = std(color === '#262626' ? '#3a3a3a' : '#f4efe6', { roughness: 0.95 });
+      const g = new THREE.Group();
+      const body = new THREE.Group();
+      g.add(body);
+      const torso = add(body, new THREE.SphereGeometry(0.15, 18, 14), fur);
+
+      const head = new THREE.Group();
+      g.add(head);
+      add(head, new THREE.SphereGeometry(0.1, 18, 14), fur);
+      const muzzle = add(head, new THREE.SphereGeometry(0.045, 12, 10), light, 0, -0.03, 0.072);
+      muzzle.scale.set(1.3, 0.8, 0.8);
+      add(head, new THREE.SphereGeometry(0.013, 8, 6), std('#e88a9a'), 0, -0.006, 0.106);
+      const eyes = [];
+      for (const s of [-1, 1]) {
+        const ear = add(head, new THREE.ConeGeometry(0.038, 0.085, 4), fur, s * 0.055, 0.085, 0);
+        ear.rotation.z = -s * 0.35;
+        eyes.push(add(head, new THREE.SphereGeometry(0.02, 10, 8), catEye, s * 0.04, 0.022, 0.083));
+        eyes.push(add(head, new THREE.SphereGeometry(0.009, 8, 6), catBlack, s * 0.04, 0.022, 0.102));
+      }
+
+      const legs = LEG_POS.map(() => {
+        const hip = new THREE.Group();
+        g.add(hip);
+        add(hip, new THREE.CylinderGeometry(0.028, 0.025, 0.15, 8), fur, 0, -0.075, 0);
+        add(hip, new THREE.SphereGeometry(0.03, 8, 6), light, 0, -0.15, 0.01);
+        return hip;
+      });
+      const haunches = [-1, 1].map((s) => add(g, new THREE.SphereGeometry(0.075, 12, 10), fur, s * 0.08, 0.08, -0.08));
+      const peekPaws = [-1, 1].map((s) => add(g, new THREE.SphereGeometry(0.035, 10, 8), fur, s * 0.065, 0.22, 0.08));
+
+      // Svans: kedja av segment som kan vifta
+      const tail = [];
+      const tailRoot = new THREE.Group();
+      g.add(tailRoot);
+      let parent = tailRoot;
+      for (let i = 0; i < 7; i++) {
+        const seg = new THREE.Group();
+        if (i) seg.position.z = -0.055;
+        parent.add(seg);
+        const m = add(seg, new THREE.CylinderGeometry(0.02 - i * 0.0015, 0.022 - i * 0.0015, 0.06, 8), fur, 0, 0, -0.0275);
+        m.rotation.x = Math.PI / 2;
+        tail.push(seg);
+        parent = seg;
+      }
+
+      const cat = { group: g, body, torso, head, eyes, legs, haunches, peekPaws, tailRoot, tail,
+        phase: Math.random() * 6, baseScale: 1, baseRotY: 0, baseY: 0, pitch: 0.85 + Math.random() * 0.45, action: null };
+      g.userData.cat = cat;
+      applyPose(cat, pose);
+      if (register) {
+        scene.add(g);
+        cats.push(cat);
+        g.traverse((m) => m.isMesh && catMeshes.push(m));
+      }
+      return cat;
+    }
+
+    function applyPose(c, pose) {
+      c.pose = pose;
+      c.sleeping = false;
+      c.body.visible = true;
+      c.body.rotation.x = 0;
+      c.body.position.set(0, 0.2, 0);
+      c.torso.scale.set(0.8, 0.75, 1.5);
+      c.head.position.set(0, 0.33, 0.22);
+      c.legs.forEach((l, i) => { l.visible = true; l.position.set(LEG_POS[i][0], 0.16, LEG_POS[i][1]); l.rotation.x = 0; });
+      c.haunches.forEach((h) => (h.visible = false));
+      c.peekPaws.forEach((p) => (p.visible = false));
+      c.tailRoot.visible = true;
+      c.tailRoot.position.set(0, 0.24, -0.2);
+      c.tail.forEach((s) => { s.rotation.x = 0.3; s.userData.baseY = 0; });
+      c.eyes.forEach((e, i) => { e.visible = true; e.scale.y = i % 2 ? 1.8 : 1; });
+
+      if (pose === 'sit') {
+        c.body.rotation.x = -0.9;
+        c.body.position.set(0, 0.19, -0.04);
+        c.head.position.set(0, 0.42, 0.09);
+        c.legs[0].position.z = c.legs[1].position.z = 0.08;
+        c.legs[2].visible = c.legs[3].visible = false;
+        c.haunches.forEach((h) => (h.visible = true));
+        c.tailRoot.position.set(0, 0.03, -0.14);
+        c.tail.forEach((s) => { s.rotation.x = 0; s.userData.baseY = 0.38; });
+      } else if (pose === 'loaf') {
+        c.sleeping = true;
+        c.body.position.y = 0.1;
+        c.torso.scale.set(0.9, 0.6, 1.4);
+        c.legs.forEach((l) => (l.visible = false));
+        c.head.position.set(0, 0.16, 0.2);
+        c.eyes.forEach((e, i) => { e.scale.y = 0.15; if (i % 2) e.visible = false; }); // sover
+        c.tailRoot.position.set(0.05, 0.05, -0.17);
+        c.tail.forEach((s) => { s.rotation.x = 0; s.userData.baseY = 0.42; });
+      } else if (pose === 'peek') {
+        c.body.visible = false;
+        c.legs.forEach((l) => (l.visible = false));
+        c.tailRoot.visible = false;
+        c.head.position.set(0, 0.3, 0);
+        c.peekPaws.forEach((p) => (p.visible = true));
+      }
+      // 'walk' = grundposen ovan
+    }
+
+    function placeCat(cat, scale, x, y, z, rotY = 0) {
+      cat.baseScale = scale;
+      cat.baseY = y;
+      cat.baseRotY = rotY;
+      cat.group.position.set(x, y, z);
+      cat.group.rotation.y = rotY;
+      return cat;
+    }
+
+    // På mattan: en som sover och en som sitter vid ett garnnystan
+    placeCat(makeCat('#e08a3a', 'loaf'), 0.9, -0.8, 0, 1.9, 0.7).onClick = 'wakeJump';
+    Object.assign(placeCat(makeCat('#8a8f98', 'sit'), 0.85, 0.75, 0, 1.4, -0.25), { lookAround: true, onClick: 'runAway' });
+    {
+      const yarn = add(scene, new THREE.SphereGeometry(0.07, 16, 12), std('#c81d25', { roughness: 1 }), 0.35, 0.07, 1.75);
+      for (let i = 0; i < 3; i++) {
+        const ring = add(yarn, new THREE.TorusGeometry(0.07, 0.006, 6, 24), std('#a8141b'));
+        ring.rotation.set(i * 1.1, i * 0.7, 0);
+      }
+      catProps.push({ obj: yarn, baseScale: 1 });
+    }
+    // Liten katt i granen
+    Object.assign(placeCat(makeCat('#f2f0ea', 'sit'), 0.45, -3.08, 0.98, 0.07, 0.5), { lookAround: true, onClick: 'jumpSpin' });
+    // Katter i julstrumporna: mittenkatten tittar upp hela tiden, de andra gömmer sig tills man klickar.
+    // Allt under strumpkanten klipps bort, så det ser ut som att katten sjunker ner i strumpan.
+    {
+      const rimPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -STOCKING_RIM_Y);
+      const SC = 0.5; // skala
+      const upY = STOCKING_RIM_Y - 0.22 * SC + 0.01;   // tassarna vilar på kanten
+      const downY = STOCKING_RIM_Y - 0.45 * SC;        // helt nere i strumpan
+      [['#e08a3a', true], ['#262626', false], ['#f2f0ea', true]].forEach(([color, hiddenStocking], i) => {
+        const st = stockings[i];
+        const cat = makeCat(color, 'peek');
+        cat.group.traverse((m) => {
+          if (!m.isMesh) return;
+          m.material = m.material.clone(); // egna material så klippningen inte påverkar andra katter
+          m.material.clippingPlanes = [rimPlane];
+          m.material.clipShadows = true;
+        });
+        placeCat(cat, SC, st.worldX, hiddenStocking ? downY : upY, st.worldZ, 0);
+        Object.assign(cat, { peek: true, onClick: 'stocking', hiddenStocking, restY: hiddenStocking ? downY : upY,
+          awayY: hiddenStocking ? upY : downY });
+        // Klick på själva strumpan väcker också katten
+        st.group.userData.cat = cat;
+        st.group.traverse((m) => m.isMesh && catMeshes.push(m));
+      });
+    }
+    // Katter som går på ljusslingan, var och en på sin egen bit så de inte krockar
+    [['#e08a3a', 0.04, 0.3], ['#8a8f98', 0.36, 0.63], ['#262626', 0.69, 0.96]].forEach(([c, a, b], i) => {
+      const cat = placeCat(makeCat(c, 'walk'), 0.42, 0, 0, 0);
+      Object.assign(cat, { walker: true, onClick: 'zoom', u: a + (b - a) * Math.random(), min: a, max: b,
+        dir: i % 2 ? 1 : -1, speed: 0.022 + i * 0.004, speedMul: 1 });
+    });
+
+    // Platser som den grå mattkatten kan springa till och sätta sig på
+    const CAT_SPOTS = [[0.75, 1.4], [-1.9, 0.5], [1.7, -0.85], [-0.4, 0.35], [1.5, 2.6], [-1.6, 2.4]].map(([x, z]) => new THREE.Vector3(x, 0, z));
+
+    // ---------- Klick på katter ----------
+    function onCatClick(c) {
+      if (c.hiddenStocking && c.action) return; // gömd katt som redan är på väg upp/ner
+      if (!c.hiddenStocking) { // gömda strumpkatter jamar först när de kommit upp
+        meow(c.pitch);
+        say(c.head, ['Mjau!', 'Mjaaau!', 'Mjau?', 'Prrr ♥'][Math.floor(Math.random() * 4)], { dy: 0.08 + 0.1 * c.baseScale });
+      }
+      if (c.action) return;
+      switch (c.onClick) {
+        case 'wakeJump': // vaknar, hoppar och snurrar, somnar om
+          applyPose(c, 'sit');
+          c.action = { type: 'jump', t: 0, h: 0.4, thenNap: true };
+          break;
+        case 'jumpSpin':
+          c.action = { type: 'jump', t: 0, h: 0.14 };
+          break;
+        case 'runAway': { // springer till en annan plats och sätter sig
+          const here = c.group.position;
+          const options = CAT_SPOTS.filter((p) => p.distanceTo(here) > 0.5);
+          applyPose(c, 'walk');
+          c.action = { type: 'run', t: 0, to: options[Math.floor(Math.random() * options.length)] };
+          break;
+        }
+        case 'stocking': // mittenkatten dyker ner och tittar upp igen; de gömda tittar upp och dyker ner
+          c.action = { type: 'stocking', t: 0, hold: c.hiddenStocking ? 1.6 : 1.05, said: false };
+          break;
+        case 'zoom': // vänder och rusar iväg
+          c.dir *= -1;
+          c.action = { type: 'zoom', t: 0 };
+          break;
+      }
+    }
+
+    const catTangent = new THREE.Vector3(), catLook = new THREE.Vector3();
+    function updateCats(dt, t) {
+      catK += ((theme === 'katt' ? 1 : 0) - catK) * Math.min(1, dt * 5);
+      const visible = catK > 0.01;
+      const grow = catK < 0.999 ? easeOutBack(catK) : 1; // liten studs när de dyker upp
+      for (const p of catProps) { p.obj.visible = visible; p.obj.scale.setScalar(p.baseScale * grow); }
+      for (const c of cats) {
+        c.group.visible = visible;
+        if (!visible) continue;
+        c.group.scale.setScalar(c.baseScale * grow);
+        const ph = c.phase, a = c.action;
+        c.tail.forEach((s, i) => (s.rotation.y = (s.userData.baseY || 0) + Math.sin(t * (a ? 6 : 2.2) + ph + i * 0.6) * 0.18));
+        if (!c.sleeping) {
+          const blink = (t + ph) % 4 < 0.12 ? 0.15 : 1;
+          c.eyes.forEach((e, i) => (e.scale.y = i % 2 ? 1.8 * blink : blink));
+        } else {
+          c.torso.scale.y = 0.6 + Math.sin(t * 1.8 + ph) * 0.02; // andas
+        }
+        if (c.lookAround && !a) c.head.rotation.y = Math.sin(t * 0.6 + ph) * 0.5;
+        if (c.peek && !a && !c.hiddenStocking) {
+          c.group.position.y = c.baseY + (Math.sin(t * 0.9 + ph) * 0.5 + 0.5) * 0.04;
+          c.head.rotation.z = Math.sin(t * 0.7) * 0.25;
+        }
+        if (c.walker) {
+          c.u += c.dir * c.speed * c.speedMul * dt;
+          if (c.u > c.max) { c.u = c.max; c.dir = -1; }
+          if (c.u < c.min) { c.u = c.min; c.dir = 1; }
+          const p = garlandCurve.getPointAt(c.u);
+          garlandCurve.getTangentAt(c.u, catTangent);
+          const hop = a?.type === 'zoom' ? Math.abs(Math.sin(t * 14)) * 0.05 : 0;
+          c.group.position.set(p.x, p.y + 0.06 + hop, p.z + 0.02);
+          catLook.copy(c.group.position).addScaledVector(catTangent, c.dir);
+          c.group.lookAt(catLook);
+          const step = t * 11 * c.speedMul + ph;
+          c.legs.forEach((l, i) => (l.rotation.x = Math.sin(step + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.5));
+        }
+        if (a) updateCatAction(c, a, dt, t);
+      }
+    }
+
+    function updateCatAction(c, a, dt, t) {
+      a.t += dt;
+      switch (a.type) {
+        case 'jump': {
+          const k = Math.min(1, a.t / 0.9);
+          c.group.position.y = c.baseY + 4 * a.h * k * (1 - k);
+          c.group.rotation.y = c.baseRotY + Math.PI * 2 * ease(k);
+          if (k >= 1) {
+            c.group.rotation.y = c.baseRotY;
+            c.action = a.thenNap ? { type: 'awake', t: 0 } : null;
+          }
+          break;
+        }
+        case 'awake': // tittar runt en stund och somnar om
+          c.head.rotation.y = Math.sin(a.t * 2.5) * 0.6;
+          if (a.t > 2.2) { c.head.rotation.y = 0; applyPose(c, 'loaf'); c.action = null; }
+          break;
+        case 'run': {
+          const pos = c.group.position;
+          const dx = a.to.x - pos.x, dz = a.to.z - pos.z, dist = Math.hypot(dx, dz);
+          const stepLen = Math.min(dist, 1.8 * dt);
+          pos.x += (dx / (dist || 1)) * stepLen;
+          pos.z += (dz / (dist || 1)) * stepLen;
+          c.group.rotation.y = Math.atan2(dx, dz);
+          c.legs.forEach((l, i) => (l.rotation.x = Math.sin(t * 22 + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.7));
+          c.body.position.y = 0.2 + Math.abs(Math.sin(t * 22)) * 0.02;
+          if (dist < 0.02) {
+            c.baseRotY = Math.atan2(camera.position.x - pos.x, camera.position.z - pos.z);
+            c.group.rotation.y = c.baseRotY;
+            applyPose(c, 'sit');
+            c.action = null;
+          }
+          break;
+        }
+        case 'stocking': {
+          const tt = a.t, h = a.hold;
+          // k: 0 = viloläget, 1 = "borta"-läget (nere för mittenkatten, uppe för de gömda)
+          const k = tt < 0.25 ? tt / 0.25 : tt < h + 0.25 ? 1 : tt < h + 0.5 ? 1 - (tt - h - 0.25) / 0.25 : 0;
+          c.group.position.y = THREE.MathUtils.lerp(c.restY, c.awayY, ease(Math.max(0, k)));
+          if (c.hiddenStocking) c.head.rotation.y = Math.sin(tt * 4) * 0.5 * k; // tittar sig omkring
+          const sayAt = c.hiddenStocking ? 0.35 : h + 0.4;
+          if (tt > sayAt && !a.said) {
+            a.said = true;
+            meow(c.pitch * 1.15);
+            say(c.head, c.hiddenStocking ? 'Mjau!' : 'Tittut!', { dy: 0.08 + 0.1 * c.baseScale, duration: c.hiddenStocking ? 1.4 : 1.6 });
+          }
+          if (tt > h + 0.55) {
+            c.group.position.y = c.restY;
+            c.head.rotation.y = 0;
+            c.action = null;
+          }
+          break;
+        }
+        case 'zoom':
+          c.speedMul = 5;
+          if (a.t > 2.5) { c.speedMul = 1; c.action = null; }
+          break;
+      }
+    }
+
+    // ================= Paket: leksak eller katt tittar upp =================
+    function makeToy(type) {
+      const g = new THREE.Group();
+      const black = std('#111');
+      if (type === 'teddy') {
+        const fur = std('#8b5a2b', { roughness: 1 }), snout = std('#d9b48a', { roughness: 1 });
+        add(g, new THREE.SphereGeometry(0.09, 16, 12), fur, 0, 0.1, 0).scale.set(1, 1.1, 0.9);
+        add(g, new THREE.SphereGeometry(0.07, 16, 12), fur, 0, 0.24, 0);
+        for (const s of [-1, 1]) {
+          add(g, new THREE.SphereGeometry(0.026, 10, 8), fur, s * 0.05, 0.3, 0);
+          add(g, new THREE.SphereGeometry(0.035, 10, 8), fur, s * 0.095, 0.13, 0.02);
+          add(g, new THREE.SphereGeometry(0.038, 10, 8), fur, s * 0.05, 0.03, 0.04);
+          add(g, new THREE.SphereGeometry(0.01, 8, 6), black, s * 0.025, 0.255, 0.062);
+        }
+        add(g, new THREE.SphereGeometry(0.03, 10, 8), snout, 0, 0.225, 0.06);
+        add(g, new THREE.SphereGeometry(0.011, 8, 6), black, 0, 0.232, 0.088);
+        add(g, new THREE.TorusGeometry(0.02, 0.008, 6, 12), std('#c81d25'), 0, 0.18, 0.06);
+        g.userData = { h: 0.32, say: 'Nalle!' };
+      } else if (type === 'duck') {
+        const yellow = std('#ffd23f', { roughness: 0.4 }), orange = std('#ff8a1a', { roughness: 0.4 });
+        add(g, new THREE.SphereGeometry(0.1, 16, 12), yellow, 0, 0.08, 0).scale.set(1, 0.8, 1.2);
+        add(g, new THREE.SphereGeometry(0.065, 16, 12), yellow, 0, 0.2, 0.05);
+        const beak = add(g, new THREE.ConeGeometry(0.025, 0.06, 10), orange, 0, 0.19, 0.12);
+        beak.rotation.x = Math.PI / 2;
+        for (const s of [-1, 1]) add(g, new THREE.SphereGeometry(0.01, 8, 6), black, s * 0.03, 0.22, 0.1);
+        add(g, new THREE.ConeGeometry(0.03, 0.06, 8), yellow, 0, 0.1, -0.13).rotation.x = -1.2; // stjärt
+        g.userData = { h: 0.27, say: 'Kvack!' };
+      } else {
+        const metal = std('#b8c0c8', { metalness: 0.7, roughness: 0.3 }), glow = std('#3bd8ff', { emissive: '#3bd8ff', emissiveIntensity: 2 });
+        add(g, new THREE.BoxGeometry(0.14, 0.14, 0.1), metal, 0, 0.09, 0);
+        add(g, new THREE.BoxGeometry(0.11, 0.09, 0.09), metal, 0, 0.22, 0);
+        for (const s of [-1, 1]) {
+          add(g, new THREE.BoxGeometry(0.022, 0.018, 0.01), glow, s * 0.025, 0.225, 0.046);
+          add(g, new THREE.BoxGeometry(0.03, 0.1, 0.03), metal, s * 0.09, 0.1, 0);
+        }
+        add(g, new THREE.CylinderGeometry(0.005, 0.005, 0.06, 6), metal, 0, 0.29, 0);
+        add(g, new THREE.SphereGeometry(0.015, 8, 6), std('#ff3b3b', { emissive: '#ff3b3b', emissiveIntensity: 2 }), 0, 0.325, 0);
+        g.userData = { h: 0.34, say: 'Bip bop!' };
+      }
+      return g;
+    }
+
+    for (const gift of gifts) {
+      const { group: p, s } = gift;
+      const top = s * 0.4; // kanten där locket sitter
+      gift.toy = makeToy(gift.toyType);
+      gift.toy.userData.hiddenY = top - gift.toy.userData.h - 0.02;
+      gift.toy.userData.upY = top - gift.toy.userData.h * 0.3;
+      gift.kitty = makeCat(gift.catColor, 'peek', false);
+      const ks = Math.min(0.6, s * 1.3);
+      gift.kitty.group.scale.setScalar(ks);
+      gift.kitty.group.userData.hiddenY = top - 0.42 * ks;
+      gift.kitty.group.userData.upY = top - 0.22 * ks + 0.01;
+      for (const item of [gift.toy, gift.kitty.group]) {
+        item.visible = false;
+        item.traverse((m) => (m.castShadow = false));
+        p.add(item);
+      }
+    }
+
+    const giftWorld = new THREE.Vector3();
+    function onGiftClick(gift) {
+      if (gift.active) return;
+      gift.active = true;
+      gift.t = 0;
+      gift.said = false;
+      gift.isCat = theme === 'katt';
+      gift.item = gift.isCat ? gift.kitty.group : gift.toy;
+      gift.group.getWorldPosition(giftWorld);
+      // Vänd det som kommer upp mot kameran
+      gift.faceRot = Math.atan2(camera.position.x - giftWorld.x, camera.position.z - giftWorld.z) - gift.group.rotation.y;
+      gift.item.rotation.y = gift.faceRot;
+      // Locket fälls alltid bakåt (bort från kameran); avrunda till 90° så det ligger rakt på lådan
+      gift.lidYaw.rotation.y = Math.round(gift.faceRot / (Math.PI / 2)) * (Math.PI / 2);
+      gift.item.position.y = gift.item.userData.hiddenY;
+      gift.item.visible = true;
+    }
+
+    function updateGifts(dt, t) {
+      for (const g of gifts) {
+        if (!g.active) continue;
+        g.t += dt;
+        const tt = g.t;
+        const lidK = tt < 0.3 ? ease(tt / 0.3) : tt < 3.4 ? 1 : Math.max(0, 1 - ease(Math.min(1, (tt - 3.4) / 0.3)));
+        const upK = tt < 0.15 ? 0 : tt < 0.75 ? easeOutBack((tt - 0.15) / 0.6) : tt < 3.0 ? 1 : Math.max(0, 1 - ease(Math.min(1, (tt - 3.0) / 0.45)));
+        const ud = g.item.userData;
+        g.item.position.y = ud.hiddenY + (ud.upY - ud.hiddenY) * upK;
+        // Tittar runt
+        const look = tt > 0.75 && tt < 3.0 ? Math.sin((tt - 0.75) * 2.8) * 0.7 : 0;
+        if (g.isCat) { g.kitty.head.rotation.y = look; g.kitty.head.rotation.z = Math.sin(tt * 3) * 0.15; }
+        else { g.item.rotation.y = g.faceRot + look; g.item.rotation.z = Math.sin(tt * 6) * 0.08 * upK; }
+        g.hinge.rotation.x = -lidK * 1.95; // fälls upp och bakåt runt gångjärnet
+        if (tt > 0.5 && !g.said) {
+          g.said = true;
+          if (g.isCat) { meow(g.kitty.pitch); say(g.kitty.head, 'Mjau!', { dy: 0.12 }); }
+          else { jingle(); say(g.item, g.toy.userData.say, { dy: g.toy.userData.h + 0.08 }); }
+        }
+        if (tt > 3.75) {
+          g.active = false;
+          g.item.visible = false;
+          g.hinge.rotation.x = 0;
+        }
+      }
+    }
+
+    // ================= Ljud (genereras, inga ljudfiler) =================
+    let audioCtx = null;
+    function audio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function meow(pitch = 1) {
+      const ac = audio(), t = ac.currentTime;
+      const o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain();
+      const vib = ac.createOscillator(), vibGain = ac.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(430 * pitch, t);
+      o.frequency.linearRampToValueAtTime(800 * pitch, t + 0.18);
+      o.frequency.linearRampToValueAtTime(500 * pitch, t + 0.6);
+      vib.frequency.value = 28;
+      vibGain.gain.value = 12 * pitch;
+      vib.connect(vibGain).connect(o.frequency);
+      f.type = 'bandpass';
+      f.Q.value = 4;
+      f.frequency.setValueAtTime(900, t);
+      f.frequency.linearRampToValueAtTime(2300, t + 0.2);
+      f.frequency.linearRampToValueAtTime(1000, t + 0.6);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.35, t + 0.06);
+      g.gain.setValueAtTime(0.35, t + 0.35);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.65);
+      o.connect(f).connect(g).connect(ac.destination);
+      o.start(t); vib.start(t);
+      o.stop(t + 0.7); vib.stop(t + 0.7);
+    }
+
+    function jingle() {
+      const ac = audio(), t0 = ac.currentTime;
+      [1047, 1319, 1568, 2093].forEach((freq, i) => {
+        const o = ac.createOscillator(), g = ac.createGain(), t = t0 + i * 0.09;
+        o.type = 'triangle';
+        o.frequency.value = freq;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.18, t + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+        o.connect(g).connect(ac.destination);
+        o.start(t); o.stop(t + 0.55);
+      });
+    }
+
+    // Pratbubblor ("Mjau!", "Kvack!" …) som följer ett 3D-objekt, som tomtens
+    const speeches = [];
+    const speechPos = new THREE.Vector3();
+    function say(obj, text, { dy = 0.2, duration = 1.8 } = {}) {
+      const old = speeches.findIndex((s) => s.obj === obj);
+      if (old >= 0) { speeches[old].el.remove(); speeches.splice(old, 1); }
+      const el = document.createElement('div');
+      el.className = 'speech';
+      el.innerHTML = '<div class="inner"></div>';
+      el.firstChild.textContent = text;
+      document.body.appendChild(el);
+      speeches.push({ obj, el, dy, until: performance.now() + duration * 1000 });
+      updateSpeeches();
+    }
+    function updateSpeeches() {
+      const now = performance.now();
+      for (let i = speeches.length - 1; i >= 0; i--) {
+        const s = speeches[i];
+        if (now > s.until) { s.el.remove(); speeches.splice(i, 1); continue; }
+        s.obj.getWorldPosition(speechPos);
+        speechPos.y += s.dy;
+        speechPos.project(camera);
+        s.el.style.display = speechPos.z > 1 ? 'none' : '';
+        const x = (speechPos.x * 0.5 + 0.5) * innerWidth, y = (-speechPos.y * 0.5 + 0.5) * innerHeight;
+        s.el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
+      }
+    }
+
+    // ================= Öppna lucka =================
+    const modal = document.getElementById('modal');
+    const gifImg = document.getElementById('m-gif');
+    let busy = false;
+    let pop = null;       // emoji som flyger fram
+    const confetti = [];
+
+    function tryOpen(n) {
+      const d = doorByN(n);
+      if (opened.has(n)) return showModal(n);
+      if (!canOpen(n)) { d.shake = 1; return scold(n); }
+      opened.add(n);
+      save();
+      d.target = -1.75;
+      busy = true;
+      burstConfetti(d);
+      setTimeout(() => startPop(d), 450);
+    }
+
+    function startPop(d) {
+      const tex = emojiTexture(day(d.n).emoji);
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
+      sprite.renderOrder = 10;
+      d.cell.getWorldPosition(sprite.position);
+      sprite.scale.setScalar(0.3);
+      scene.add(sprite);
+      pop = { sprite, from: sprite.position.clone(), t: 0, n: d.n, shown: false };
+    }
+
+    const easeOutBack = (x) => 1 + 2.2 * Math.pow(x - 1, 3) + 1.2 * Math.pow(x - 1, 2);
+    const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+    const popTarget = new THREE.Vector3(), camDir = new THREE.Vector3();
+    function updatePop(dt) {
+      const p = pop;
+      p.t += dt;
+      const k = Math.min(1, p.t / 1.0);
+      camera.getWorldDirection(camDir);
+      popTarget.copy(camera.position).addScaledVector(camDir, 1.6);
+      p.sprite.position.lerpVectors(p.from, popTarget, 1 - Math.pow(1 - k, 3));
+      p.sprite.scale.setScalar(0.3 + 0.55 * easeOutBack(k));
+      p.sprite.material.rotation = Math.sin(p.t * 9) * 0.35 * (1 - k * 0.6);
+      if (p.t > 1.5 && !p.shown) { p.shown = true; showModal(p.n); }
+      if (p.shown) {
+        p.sprite.material.opacity = Math.max(0, 1 - (p.t - 1.5) / 0.3);
+        if (p.t > 1.8) {
+          scene.remove(p.sprite);
+          p.sprite.material.map.dispose();
+          p.sprite.material.dispose();
+          pop = null;
+          busy = false;
+        }
+      }
+    }
+
+    // Generell partikelsmäll (konfetti, sot)
+    function burst(origin, colors, N, velFn, { size = 0.045, gravity = 4, life = 2 } = {}) {
+      const pos = new Float32Array(N * 3), col = new Float32Array(N * 3), vel = [];
+      const palette = colors.map((c) => new THREE.Color(c));
+      for (let i = 0; i < N; i++) {
+        pos.set([origin.x, origin.y, origin.z], i * 3);
+        palette[i % palette.length].toArray(col, i * 3);
+        vel.push(velFn());
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size, vertexColors: true, transparent: true, depthWrite: false }));
+      scene.add(pts);
+      confetti.push({ pts, vel, life: 0, maxLife: life, gravity });
+    }
+
+    function burstConfetti(d) {
+      const origin = d.cell.getWorldPosition(new THREE.Vector3());
+      origin.z += 0.05;
+      burst(origin, ['#ff3b3b', '#ffd23f', '#3bff7a', '#3bb8ff', '#ffffff'], 140,
+        () => new THREE.Vector3((Math.random() - 0.5) * 2.4, Math.random() * 2.2 + 0.4, Math.random() * 2 + 0.3));
+    }
+
+    function updateConfetti(dt) {
+      for (let i = confetti.length - 1; i >= 0; i--) {
+        const c = confetti[i];
+        c.life += dt;
+        const arr = c.pts.geometry.attributes.position.array;
+        c.vel.forEach((v, j) => {
+          v.y -= c.gravity * dt;
+          v.multiplyScalar(1 - dt * 0.8);
+          arr[j * 3] += v.x * dt; arr[j * 3 + 1] += v.y * dt; arr[j * 3 + 2] += v.z * dt;
+        });
+        c.pts.geometry.attributes.position.needsUpdate = true;
+        c.pts.material.opacity = Math.max(0, 1 - c.life / c.maxLife);
+        if (c.life > c.maxLife) {
+          scene.remove(c.pts);
+          c.pts.geometry.dispose();
+          c.pts.material.dispose();
+          confetti.splice(i, 1);
+        }
+      }
+    }
+
+    let modalN = null;
+    function showModal(n) {
+      modalN = n;
+      document.getElementById('m-title').textContent = `Lucka ${n}`;
+      document.getElementById('m-emoji').textContent = day(n).emoji;
+      gifImg.src = day(n).gif;
+      gifImg.alt = `Julig GIF för lucka ${n}`;
+      modal.classList.add('open');
+    }
+    function closeModal() {
+      modal.classList.remove('open');
+      gifImg.removeAttribute('src');
+    }
+    document.getElementById('m-close').onclick = closeModal;
+
+    // Stäng en lucka igen
+    function shutDoor(n) {
+      opened.delete(n);
+      save();
+      doorByN(n).target = 0;
+    }
+    document.getElementById('m-shut').onclick = () => {
+      if (modalN) shutDoor(modalN);
+      closeModal();
+    };
+
+    // Återställ: stäng alla luckor
+    const resetBtn = document.getElementById('reset');
+    resetBtn.onclick = () => {
+      if (opened.size && !confirm('Vill du stänga alla luckor?')) return;
+      [...opened].forEach(shutDoor);
+      resetBtn.classList.remove('spin');
+      void resetBtn.offsetWidth;
+      resetBtn.classList.add('spin');
+    };
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+    addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+    // ================= Växla jul / katt =================
+    const toggle = document.getElementById('theme-toggle');
+    toggle.checked = theme === 'katt';
+    toggle.addEventListener('change', () => {
+      theme = toggle.checked ? 'katt' : 'jul';
+      try { localStorage.setItem('adventskalender-tema', theme); } catch {}
+      for (const d of doors) {
+        const old = d.cell.material.map;
+        d.cell.material.map = cellTexture(day(d.n).emoji, d.cell.userData.dw, d.cell.userData.dh);
+        old.dispose();
+      }
+    });
+
+    // ================= Klick & hover =================
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    const clickableSet = new Set(clickables);
+    // Returnerar { kind: 'door', n } | { kind: 'gift', gift } | { kind: 'cat', cat } | null
+    function pick(e) {
+      pointer.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+      raycaster.setFromCamera(pointer, camera);
+      const targets = theme === 'katt' ? [...clickables, ...giftMeshes, ...catMeshes] : [...clickables, ...giftMeshes];
+      for (const h of raycaster.intersectObjects(targets, false)) {
+        for (let o = h.object; o; o = o.parent) {
+          if (o.userData.gift) return { kind: 'gift', gift: o.userData.gift };
+          if (o.userData.cat) return { kind: 'cat', cat: o.userData.cat };
+        }
+        if (clickableSet.has(h.object)) {
+          // Hoppa över uppslagna luckor som sticker ut, så man träffar luckan/facket bakom
+          const n = h.object.userData.n;
+          if (h.object.geometry.type === 'PlaneGeometry' || !opened.has(n)) return { kind: 'door', n };
+        }
+      }
+      return null;
+    }
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      renderer.domElement.style.cursor = pick(e) ? 'pointer' : 'default';
+    });
+    let downAt = null;
+    renderer.domElement.addEventListener('pointerdown', (e) => (downAt = [e.clientX, e.clientY]));
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
+      if (busy || modal.classList.contains('open')) return;
+      const hit = pick(e);
+      if (!hit) return;
+      if (hit.kind === 'door') tryOpen(hit.n);
+      else if (hit.kind === 'gift') onGiftClick(hit.gift);
+      else if (hit.kind === 'cat') onCatClick(hit.cat);
+    });
+
+    // ================= Gå runt med WASD / pilar =================
+    const keys = new Set();
+    addEventListener('keydown', (e) => {
+      if (e.code.startsWith('Arrow')) e.preventDefault();
+      keys.add(e.code);
+    });
+    addEventListener('keyup', (e) => keys.delete(e.code));
+    addEventListener('blur', () => keys.clear());
+
+    const walkFwd = new THREE.Vector3(), walkRight = new THREE.Vector3(), walkMove = new THREE.Vector3();
+    function updateWalk(dt) {
+      if (modal.classList.contains('open')) return;
+      const f = (keys.has('KeyW') || keys.has('ArrowUp')) - (keys.has('KeyS') || keys.has('ArrowDown'));
+      const s = (keys.has('KeyD') || keys.has('ArrowRight')) - (keys.has('KeyA') || keys.has('ArrowLeft'));
+      if (!f && !s) return;
+      camera.getWorldDirection(walkFwd);
+      walkFwd.y = 0;
+      walkFwd.normalize();
+      walkRight.crossVectors(walkFwd, camera.up).normalize();
+      walkMove.set(0, 0, 0).addScaledVector(walkFwd, f).addScaledVector(walkRight, s).normalize()
+        .multiplyScalar((keys.has('ShiftLeft') || keys.has('ShiftRight') ? 4 : 2.2) * dt);
+      const before = camera.position.clone();
+      camera.position.add(walkMove);
+      camera.position.x = THREE.MathUtils.clamp(camera.position.x, -4.9, 4.9);
+      camera.position.z = THREE.MathUtils.clamp(camera.position.z, 0.1, 7.5);
+      controls.target.add(camera.position.clone().sub(before));
+    }
+
+    // ================= Loop =================
+    let fireK = 1;
+    addEventListener('resize', () => {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+    });
+
+    const clock = new THREE.Clock();
+    renderer.setAnimationLoop(() => {
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const t = clock.elapsedTime;
+
+      for (const d of doors) {
+        d.angle += (d.target - d.angle) * Math.min(1, dt * 6);
+        d.shake = Math.max(0, d.shake - dt * 1.5);
+        d.pivot.rotation.y = d.angle;
+        // Låst lucka: skramlar i sidled (i tavlans plan) och blinkar rött, utan att öppnas
+        d.mesh.position.x = d.mesh.userData.baseX + Math.sin(t * 55) * 0.012 * d.shake;
+        d.mesh.position.y = Math.sin(t * 43) * 0.004 * d.shake;
+        // Luckor som får öppnas men inte är öppnade glöder lite
+        const glow = !opened.has(d.n) && canOpen(d.n) ? 0.12 + 0.1 * Math.sin(t * 3) : 0;
+        const red = d.shake * 0.45;
+        d.frontMat.emissive.setRGB(glow + red, glow * 0.75, glow * 0.3);
+      }
+      // Brasan falnar medan tomten är i skorstenen
+      const santaInChimney = santa.mode === 'chimney' && santa.state !== 'hidden';
+      fireK += ((santaInChimney ? 0.08 : 1) - fireK) * Math.min(1, dt * 4);
+      for (const m of bulbMats) m.emissiveIntensity = 1.6 + 1.2 * Math.sin(t * 2.5 + m.userData.phase);
+      for (const f of flames) {
+        const p = f.userData.phase;
+        const k = f.userData.fire ? fireK : 1;
+        f.scale.set((1 + Math.sin(t * 11 + p) * 0.12) * k, (1 + Math.sin(t * 7.3 + p) * 0.25 + Math.sin(t * 17 + p) * 0.1) * k, k);
+      }
+      fireLight.intensity = (4 + Math.sin(t * 9) * 0.6 + Math.sin(t * 23) * 0.4) * (0.15 + 0.85 * fireK);
+
+      updateWalk(dt);
+      updateSanta(dt, t);
+      updateChimney(t);
+      updateCats(dt, t);
+      updateGifts(dt, t);
+      updateSpeeches();
+      if (pop) updatePop(dt);
+      updateConfetti(dt);
+      controls.update();
+      renderer.render(scene, camera);
+    });
+  </script>
+</body>
+</html>
